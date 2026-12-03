@@ -14,17 +14,34 @@ import {
 } from "./authAction";
 import jwt from "jwt-decode";
 
-// Initialize userToken from local storage
+// Initialize userToken and hydrated userInfo from local storage
 const userToken = localStorage.getItem("userToken")
   ? localStorage.getItem("userToken")
   : null;
 
+let storedUserInfo = null;
+try {
+  const rawUserInfo = localStorage.getItem("userInfo");
+  storedUserInfo = rawUserInfo ? JSON.parse(rawUserInfo) : null;
+} catch (error) {
+  localStorage.removeItem("userInfo");
+  storedUserInfo = null;
+}
+
 let userInfo = null;
 try {
-  userInfo = userToken ? jwt(userToken) : null;
+  const decoded = userToken ? jwt(userToken) : null;
+  if (decoded) {
+    userInfo =
+      storedUserInfo &&
+      (!storedUserInfo._id || String(storedUserInfo._id) === String(decoded._id))
+        ? { ...decoded, ...storedUserInfo }
+        : decoded;
+  }
 } catch (error) {
   console.error("Invalid token:", error);
   localStorage.removeItem("userToken");
+  localStorage.removeItem("userInfo");
   userInfo = null;
 }
 

@@ -63,7 +63,7 @@ export default function Order() {
         replace: true,
         state: { from: `/order/${slug}` },
       });
-    } else if (currentUser && !currentUser.hasLicense && currentUser.role !== 1) {
+    } else if (currentUser && currentUser.hasLicense === false && currentUser.role !== 1) {
       antMessage.warning("Please upload your Driving License first to book a vehicle.");
       navigate("/upload-license", {
         replace: true,

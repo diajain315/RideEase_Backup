@@ -31,8 +31,10 @@ const UploadLicense = () => {
   const fileInputRef = useRef(null);
 
   useEffect(() => {
+    const isProfileHydrated = typeof userInfo?.hasLicense === "boolean";
     if (
       userInfo &&
+      isProfileHydrated &&
       userInfo.role !== 1 &&
       (!userInfo.phone || userInfo.phone.trim() === "" || !userInfo.gender || userInfo.gender.trim() === "")
     ) {

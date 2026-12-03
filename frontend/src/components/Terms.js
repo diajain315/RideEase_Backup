@@ -77,7 +77,7 @@ export default function Terms() {
       return;
     }
 
-    if (!currentUser.hasLicense && currentUser.role !== 1) {
+    if (currentUser.hasLicense === false && currentUser.role !== 1) {
       message.warning("Please upload your Driving License first to proceed.");
       navigate("/upload-license", {
         replace: true,
