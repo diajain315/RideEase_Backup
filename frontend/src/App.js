@@ -6,6 +6,7 @@ import Loading from "./components/Loading";
 import Private from "./Helper/Private";
 import Http from "./Helper/Http";
 import { logout } from "./redux/features/User/authSlice";
+import { AppConfigProvider } from "./context/AppConfigContext";
 import "./App.css";
 
 // Lazy Load Major Components
@@ -48,7 +49,7 @@ function App() {
   }, [dispatch]);
 
   return (
-    <>
+    <AppConfigProvider>
       {loading ? (
         <Loading />
       ) : (
@@ -62,7 +63,7 @@ function App() {
           <FloatButton.BackTop type="primary" visibilityHeight={50} />
         </div>
       )}
-    </>
+    </AppConfigProvider>
   );
 }
 

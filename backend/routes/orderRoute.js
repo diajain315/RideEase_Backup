@@ -31,6 +31,7 @@ router.get("/allorders", requireSignIn, isAdmin, AllOrdersController);
 
 // ✅ Admin manually updates order status
 router.put("/order-status/:orderId", requireSignIn, isAdmin, updateStatusController);
+router.patch("/status/:orderId", requireSignIn, isAdmin, updateStatusController);
 
 // 🧾 Razorpay payment success route (protected by auth & verified DL)
 router.post("/razorpay-success", requireSignIn, razorpaySuccessController);

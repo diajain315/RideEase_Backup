@@ -1,0 +1,6 @@
+{
+  "application": "RideEase Two-Wheeler Rental API",
+  "version": "1.0.0",
+  "status": "operational",
+  "staticMiddleware": "express.static('/public')"
+}

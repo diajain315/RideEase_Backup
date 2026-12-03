@@ -11,6 +11,7 @@ import {
   bikeFilterController,
   bikeCountController,
   bikeListController,
+  searchBikesQueryController,
 } from "../controllers/bikeController.js";
 import formidable from "express-formidable";
 
@@ -58,6 +59,9 @@ router.get("/bike-photo/:bid", bikePhotoController);
 
 // filter bikes
 router.post("/filter-bikes", bikeFilterController);
+
+// query-param search, filter, sort, and pagination
+router.get("/search", searchBikesQueryController);
 
 // bikes count
 router.get("/bikes-count", bikeCountController);

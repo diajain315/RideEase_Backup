@@ -42,6 +42,7 @@ const app = express();
 // middleware
 app.use(cors());
 app.use(express.json());
+app.use("/public", express.static(path.join(__dirname, "public")));
 app.use(morgan("dev"));
 
 // Normalize duplicate slashes in request URLs to prevent 404 on //api/...

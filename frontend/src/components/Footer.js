@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useContext } from "react";
 import { Link } from "react-router-dom";
+import { AppConfigContext } from "../context/AppConfigContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faMapMarkerAlt,
@@ -16,6 +17,7 @@ import {
 } from "@fortawesome/free-brands-svg-icons";
 
 export default function Footer() {
+  const { brandName, supportEmail, city } = useContext(AppConfigContext);
   const footerLinks = [
     {
       heading: "Explore Udaipur",
@@ -57,11 +59,11 @@ export default function Footer() {
         { name: "+91 98292 44434", href: "tel:+919829244434", icon: faPhone },
         { name: "+91 93345 62344", href: "tel:+919334562344", icon: faPhone },
         {
-          name: "bikerent29@gmail.com",
-          href: "mailto:bikerent29@gmail.com",
+          name: supportEmail,
+          href: `mailto:${supportEmail}`,
           icon: faEnvelope,
         },
-        { name: "Udaipur, Rajasthan, India", icon: faMapMarkerAlt },
+        { name: city, icon: faMapMarkerAlt },
       ],
     },
   ];
@@ -161,7 +163,7 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <p>
-            © {new Date().getFullYear()} RideEase Rentals. All rights reserved.
+            © {new Date().getFullYear()} {brandName}. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
             <Link to="/termsc" className="hover:text-emerald-400 transition-colors">

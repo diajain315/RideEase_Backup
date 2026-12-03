@@ -1219,6 +1219,63 @@ export const deleteUserController = async (req, res) => {
   }
 };
 
+// ✅ PATCH partial contact details (phone / gender) for signed-in user
+export const patchProfileContactController = async (req, res) => {
+  try {
+    const { phone, gender } = req.body || {};
+    const updates = {};
+
+    if (phone !== undefined) {
+      const cleanedPhone = String(phone).trim();
+      if (!/^\d{10}$/.test(cleanedPhone)) {
+        return res.status(400).json({
+          success: false,
+          message: "Phone number must be a valid 10-digit number",
+        });
+      }
+      updates.phone = cleanedPhone;
+    }
+
+    if (gender !== undefined) {
+      const normalizedGender = String(gender).trim().toLowerCase();
+      if (!["male", "female", "other"].includes(normalizedGender)) {
+        return res.status(400).json({
+          success: false,
+          message: "Gender must be 'male', 'female', or 'other'",
+        });
+      }
+      updates.gender = normalizedGender;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide at least one field to update (phone or gender)",
+      });
+    }
+
+    const updatedUser = await userModel
+      .findByIdAndUpdate(req.user._id, { $set: updates }, { new: true })
+      .select("-password -licenseFile");
+
+    if (!updatedUser) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Contact details partially updated successfully",
+      user: updatedUser,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to update contact details",
+      error: error.message,
+    });
+  }
+};
+
 export const updateLicenseDetails = async (req, res) => {
   try {
     const { userId, licenseNumber } = req.fields || {};

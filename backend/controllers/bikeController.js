@@ -402,3 +402,80 @@ export const bikeListController = async (req, res) => {
     });
   }
 };
+
+// Query-parameter search, filter, sort, and pagination endpoint
+export const searchBikesQueryController = async (req, res) => {
+  try {
+    const {
+      keyword = "",
+      category = "",
+      minPrice,
+      maxPrice,
+      sort = "newest",
+      page = "1",
+      limit = "8",
+    } = req.query;
+
+    const parsedPage = Math.max(parseInt(page, 10) || 1, 1);
+    const parsedLimit = Math.min(Math.max(parseInt(limit, 10) || 8, 1), 50);
+
+    const filter = {};
+    if (keyword.trim()) {
+      const regex = { $regex: keyword.trim(), $options: "i" };
+      filter.$or = [{ name: regex }, { description: regex }, { number: regex }];
+    }
+    if (category.trim()) {
+      filter.category = category.trim();
+    }
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      filter.price = {};
+      if (minPrice !== undefined && minPrice !== "") {
+        const min = Number(minPrice);
+        if (Number.isNaN(min)) {
+          return res.status(400).send({ success: false, message: "Invalid minPrice query parameter" });
+        }
+        filter.price.$gte = min;
+      }
+      if (maxPrice !== undefined && maxPrice !== "") {
+        const max = Number(maxPrice);
+        if (Number.isNaN(max)) {
+          return res.status(400).send({ success: false, message: "Invalid maxPrice query parameter" });
+        }
+        filter.price.$lte = max;
+      }
+    }
+
+    const sortOptions = {
+      price_asc: { price: 1 },
+      price_desc: { price: -1 },
+      newest: { createdAt: -1 },
+    };
+    const sortBy = sortOptions[sort] || sortOptions.newest;
+
+    const [bikes, total] = await Promise.all([
+      bikeModel
+        .find(filter)
+        .select("-photo")
+        .populate("category", "-photo")
+        .sort(sortBy)
+        .skip((parsedPage - 1) * parsedLimit)
+        .limit(parsedLimit),
+      bikeModel.countDocuments(filter),
+    ]);
+
+    res.status(200).send({
+      success: true,
+      message: "Bikes fetched via query parameters",
+      total,
+      page: parsedPage,
+      totalPages: Math.ceil(total / parsedLimit) || 1,
+      bikes,
+    });
+  } catch (error) {
+    res.status(500).send({
+      success: false,
+      message: "Error searching bikes",
+      error: error.message,
+    });
+  }
+};

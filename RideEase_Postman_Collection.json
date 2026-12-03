@@ -1,0 +1,276 @@
+{
+  "info": {
+    "name": "RideEase - Two-Wheeler Rental API (IT645)",
+    "_postman_id": "a7e6e4d2-8a45-4c69-9f7e-2e4d91a0b312",
+    "description": "Complete Postman test suite for RideEase MERN stack backend demonstrating GET, POST, PUT, PATCH, DELETE, static middleware, query parameters, JWT authentication, and error handling (200/201/400/401/404).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5001" },
+    { "key": "token", "value": "" },
+    { "key": "bikeSlug", "value": "royal-enfield-classic-350" },
+    { "key": "bikeId", "value": "" },
+    { "key": "orderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01. Static Middleware & Server Health",
+      "item": [
+        {
+          "name": "GET Static API Info (express.static)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/api-info.json"
+          }
+        },
+        {
+          "name": "GET Root Welcome",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Authentication & Profile (Success + Failure)",
+      "item": [
+        {
+          "name": "POST Login Success (Auto-saves JWT token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "if (jsonData.token) { pm.collectionVariables.set('token', jsonData.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bikerent29@gmail.com\",\n  \"password\": \"your_admin_password\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "POST Login Invalid Password (Expected 401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bikerent29@gmail.com\",\n  \"password\": \"wrong-password-123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "POST Google Login Missing Token (Expected 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/google-login"
+          }
+        },
+        {
+          "name": "GET Protected Profile With JWT (Expected 200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "GET Protected Profile Without Token (Expected 401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "PATCH Partial Contact Update (Valid Phone)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"9876543210\",\n  \"gender\": \"other\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/contact"
+          }
+        },
+        {
+          "name": "PATCH Partial Contact Invalid Phone (Expected 400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/contact"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Vehicles & Categories (GET, Query Params, 404)",
+      "item": [
+        {
+          "name": "GET All Vehicles",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/bike/all"
+          }
+        },
+        {
+          "name": "GET Search Vehicles With Query Params (Filter + Sort + Pagination)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bike/search?keyword=Royal&minPrice=500&maxPrice=3000&sort=price_asc&page=1&limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bike", "search"],
+              "query": [
+                { "key": "keyword", "value": "Royal" },
+                { "key": "minPrice", "value": "500" },
+                { "key": "maxPrice", "value": "3000" },
+                { "key": "sort", "value": "price_asc" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "5" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Search Invalid Price Query (Expected 400)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/bike/search?minPrice=abc"
+          }
+        },
+        {
+          "name": "GET All Categories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/category/all"
+          }
+        },
+        {
+          "name": "GET Bike Photo Not Found (Expected 404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/bike/bike-photo/000000000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Rental Bookings & Admin Lifecycle (POST, PUT, PATCH, DELETE)",
+      "item": [
+        {
+          "name": "POST Create Booking Hold Invalid Dates (Expected 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bikeId\": \"{{bikeId}}\",\n  \"totalAmt\": 1000,\n  \"startDate\": \"2026-12-20\",\n  \"endDate\": \"2026-12-15\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/order/make-order"
+          }
+        },
+        {
+          "name": "GET User Paid Bookings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/v1/order/orders"
+          }
+        },
+        {
+          "name": "GET Admin All Bookings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/v1/order/allorders"
+          }
+        },
+        {
+          "name": "PATCH Admin Update Rental Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Approved\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/order/status/{{orderId}}"
+          }
+        },
+        {
+          "name": "PATCH Admin Update Status Invalid Value (Expected 400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Shipped\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/order/status/{{orderId}}"
+          }
+        },
+        {
+          "name": "PUT Admin Update Rental Status (Legacy Path)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Riding\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/order/order-status/{{orderId}}"
+          }
+        },
+        {
+          "name": "DELETE Cancel Checkout Hold",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/v1/order/cancel-hold/{{orderId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

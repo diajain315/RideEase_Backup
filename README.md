@@ -97,10 +97,13 @@ bike-4-rent/
 |-- backend/
 |   |-- config/              # Database connection and client bindings
 |   |-- controllers/         # Business logic (Auth, Bike, Category, Order, Review)
+|   |-- data_export/         # Canonical MongoDB EJSON seed backups
 |   |-- helpers/             # Security hashing, license verification engine
 |   |-- middlewares/         # JWT verification, Role-Based Access Control (RBAC)
 |   |-- models/              # Mongoose data schemas (User, Bike, Category, Order, Inquiry)
+|   |-- public/              # Static assets served via express.static()
 |   |-- routes/              # Express API endpoint definitions
+|   |-- scripts/             # Database import/export scripts (npm run data:import)
 |   |-- server.js            # Express application bootstrap and global error traps
 |   |-- package.json         # Backend dependency definitions
 |   `-- .gitignore           # Backend environment and binary exclusions
@@ -108,6 +111,7 @@ bike-4-rent/
 |   |-- public/              # Static brand assets, favicons, manifests
 |   |-- src/
 |   |   |-- components/      # User-facing views (Home, Order, Terms, Checkout, Profile)
+|   |   |-- context/         # React Context configuration (useContext integration)
 |   |   |-- dashboard/       # Administrative management consoles (Fleet, Categories, Users)
 |   |   |-- Helper/          # Axios HTTP instances, route guards, UI spinners
 |   |   |-- redux/           # Redux Toolkit slices and asynchronous actions
@@ -115,6 +119,7 @@ bike-4-rent/
 |   |   `-- index.js         # Frontend application mounting point
 |   |-- package.json         # Frontend dependencies and build scripts
 |   `-- tailwind.config.js   # Tailwind layout and color palette configurations
+|-- RideEase_Postman_Collection.json # Postman API test suite (GET/POST/PUT/PATCH/DELETE)
 |-- .gitignore               # Root version control filter
 `-- README.md                # System documentation
 ```
@@ -127,40 +132,49 @@ bike-4-rent/
 
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
+| `GET` | `/public/api-info.json` | Public | Static API health metadata served via `express.static()` |
 | `POST` | `/api/v1/auth/register` | Public | Registers a new customer account |
 | `POST` | `/api/v1/auth/login` | Public | Authenticates credentials and returns JWT bearer token |
+| `POST` | `/api/v1/auth/google-login` | Public | Authenticates or registers a user via Google OAuth 2.0 |
 | `GET` | `/api/v1/auth/me` | Authenticated | Retrieves profile of currently authenticated user |
+| `PUT` | `/api/v1/auth/edit-user` | Authenticated | Updates user profile details |
+| `PATCH` | `/api/v1/auth/contact` | Authenticated | Partially updates user contact fields (`phone`, `gender`) |
 | `POST` | `/api/v1/auth/verify-license-doc` | Authenticated | Pre-checks driving license document authenticity |
 | `POST` | `/api/v1/auth/update-license` | Authenticated | Validates and updates user driving license records |
 | `GET` | `/api/v1/auth/getallusers` | Admin | Lists all registered users sorted by creation date |
+| `DELETE` | `/api/v1/auth/delete-user/:id` | Admin | Deletes a user account from MongoDB |
 
 ### Vehicle Inventory and Categories
 
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/bike/get-bike` | Public | Returns complete vehicle fleet catalog |
-| `GET` | `/api/v1/bike/get-bike/:slug` | Public | Retrieves specific vehicle details by URL slug |
-| `POST` | `/api/v1/bike/create-bike` | Admin | Creates a new vehicle record with specifications |
-| `PUT` | `/api/v1/bike/update-bike/:id` | Admin | Updates vehicle metadata, status, or pricing |
-| `DELETE` | `/api/v1/bike/delete-bike/:id` | Admin | Removes vehicle from inventory |
-| `GET` | `/api/v1/category/get-category` | Public | Lists all active rental vehicle categories |
+| `GET` | `/api/v1/bike/all` | Public | Returns complete vehicle fleet catalog |
+| `GET` | `/api/v1/bike/search?keyword=&category=&minPrice=&maxPrice=&sort=&page=&limit=` | Public | Searches, filters, sorts, and paginates bikes using URL query params |
+| `GET` | `/api/v1/bike/single-bike/:slug` | Public | Retrieves specific vehicle details by URL slug |
+| `POST` | `/api/v1/bike/add-bike` | Admin | Creates a new vehicle record with specifications |
+| `PUT` | `/api/v1/bike/update-bike/:bid` | Admin | Updates vehicle metadata, status, or pricing |
+| `DELETE` | `/api/v1/bike/delete-bike/:bid` | Admin | Removes vehicle from inventory |
+| `GET` | `/api/v1/category/all` | Public | Lists all active rental vehicle categories |
 
 ### Orders, Bookings, and Reservations
 
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/order/bike-booked-slots/:bikeId` | Public | Returns booked date intervals for a vehicle |
-| `POST` | `/api/v1/order/make-order` | Authenticated | Creates a reservation record post-payment verification |
-| `GET` | `/api/v1/order/user-orders/:userId` | Authenticated | Retrieves rental history for a specific customer |
-| `GET` | `/api/v1/order/all-orders` | Admin | Displays comprehensive company rental orders |
+| `POST` | `/api/v1/order/make-order` | Authenticated | Creates a temporary pre-payment slot lock (`Checkout Hold`) |
+| `DELETE` | `/api/v1/order/cancel-hold/:orderId` | Authenticated | Cancels an active checkout hold before payment |
+| `POST` | `/api/v1/order/razorpay-success` | Authenticated | Confirms paid booking (`Booked (Pending Approval)`) |
+| `GET` | `/api/v1/order/orders` | Authenticated | Retrieves paid rental history for the signed-in customer |
+| `GET` | `/api/v1/order/allorders` | Admin | Displays all paid company rental orders |
+| `PUT` | `/api/v1/order/order-status/:orderId` | Admin | Updates rental lifecycle status |
+| `PATCH` | `/api/v1/order/status/:orderId` | Admin | Partially updates rental lifecycle status via `PATCH` |
 
 ### Payments
 
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/getKey` | Authenticated | Returns Razorpay public Key ID |
-| `POST` | `/api/v1/checkout` | Authenticated | Initializes a Razorpay order entity with amount |
-| `POST` | `/api/v1/paymentverification` | Authenticated | Verifies cryptographic signature of completed payment |
+| `GET` | `/api/v1/getKey` | Public | Returns Razorpay public Key ID |
+| `POST` | `/api/v1/payment/process` | Authenticated | Initializes a Razorpay order entity with amount |
 
 ---
 
@@ -189,12 +203,17 @@ MAIL_PASS=your_smtp_app_password
 
 # Multimodal KYC Inspection (Optional, enables Gemini Vision Tier 1)
 GEMINI_API_KEY=your_gemini_api_key_here
+
+# Google OAuth 2.0 Web Client ID
+GOOGLE_CLIENT_ID=your_google_oauth_client_id.apps.googleusercontent.com
 ```
 
-Create a `.env` configuration file in the `frontend/` directory (optional for local development, defaults to `http://localhost:5001`):
+Create a `.env` configuration file in the `frontend/` directory:
 
 ```env
+REACT_APP_API=http://localhost:5001
 REACT_APP_API_URL=http://localhost:5001
+REACT_APP_GOOGLE_CLIENT_ID=your_google_oauth_client_id.apps.googleusercontent.com
 ```
 
 ---
@@ -221,14 +240,14 @@ cd backend
 npm install
 ```
 
-Configure your `backend/.env` file with MongoDB connection string and credentials. Then start the server:
+Configure your `backend/.env` file with MongoDB connection string and credentials. Optionally import sample seed data into MongoDB, then start the server:
 
 ```bash
-# Production mode
-npm start
+# Import pre-packaged EJSON collections into local MongoDB
+npm run data:import
 
-# Development mode (requires nodemon)
-npm run dev
+# Start backend server
+npm start
 ```
 
 The backend server runs on `http://localhost:5001`.
@@ -249,7 +268,9 @@ The client application compiles and serves on `http://localhost:3000`.
 
 ## Quality Assurance and Testing
 
-The repository incorporates automated verification scripts for mission-critical paths. To run the automated Driving License verification test suite:
+Import [`RideEase_Postman_Collection.json`](./RideEase_Postman_Collection.json) into Postman to run test suites covering all HTTP methods (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`), URL query filtering/pagination, JWT authorization (`200` vs `401`), and invalid-input validation (`400` / `404`).
+
+The repository also incorporates automated verification scripts for Driving License inspection:
 
 ```bash
 cd backend

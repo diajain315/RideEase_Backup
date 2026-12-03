@@ -9,6 +9,7 @@ import {
   verifyOtpController,
   resetPasswordController,
   editUserController,
+  patchProfileContactController,
   getUserByIdController,
   deleteUserController,
   updateLicenseDetails,
@@ -86,6 +87,7 @@ router.post("/verify-otp", verifyOtpController);
 router.post("/reset-Password", resetPasswordController);
 
 router.put("/edit-user", requireSignIn, editUserController);
+router.patch("/contact", requireSignIn, patchProfileContactController);
 
 // Get User by ID
 router.get("/user/:id", requireSignIn, getUserByIdController);
